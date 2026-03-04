@@ -33,6 +33,9 @@
             const recognition = new SpeechRecognition();
             recognition.lang = 'vi-VN';
             recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.maxAlternatives = 1;
 
             btn.onclick = () => {
                 try {
