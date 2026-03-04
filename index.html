@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghi âm Bridge</title>
+    <style>
+        body { display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #f0f2f5; font-family: sans-serif; }
+        .card { text-align: center; background: white; padding: 2rem; border-radius: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 280px; }
+        .mic-btn { width: 90px; height: 90px; border-radius: 50%; border: none; background: #0078d4; color: white; font-size: 40px; cursor: pointer; margin: 20px 0; display: inline-flex; align-items: center; justify-content: center; }
+        .recording { animation: pulse 1s infinite; background: #d83b01 !important; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #status { color: #666; font-weight: 500; }
+        #result { color: #0078d4; font-weight: bold; margin-top: 10px; min-height: 1.5em; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="status">Nhấn micro để nói</div>
+        <button id="btn" class="mic-btn">🎙</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('btn');
+        const status = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            status.innerText = "Trình duyệt không hỗ trợ!";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'vi-VN';
+            recognition.continuous = false;
+
+            btn.onclick = () => {
+                try {
+                    recognition.start();
+                    status.innerText = "Đang xin quyền...";
+                } catch (e) { console.log("Re-start"); }
+            };
+
+            recognition.onstart = () => {
+                btn.classList.add('recording');
+                status.innerText = "Đang lắng nghe...";
+            };
+
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                resultDiv.innerText = text;
+
+                if (window.opener) {
+                    // Trả kết quả về trang Google Apps Script
+                    window.opener.postMessage({ type: 'SPEECH_RESULT', text: text }, "*");
+                    status.innerText = "Đã xong!";
+                    setTimeout(() => window.close(), 800);
+                }
+            };
+
+            recognition.onerror = (e) => {
+                btn.classList.remove('recording');
+                status.innerText = "Lỗi: " + e.error;
+            };
+
+            recognition.onend = () => {
+                btn.classList.remove('recording');
+                if (status.innerText.includes("nghe")) status.innerText = "Nhấn để nói lại";
+            };
+        }
+    </script>
+</body>
+</html>
